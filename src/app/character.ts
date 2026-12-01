@@ -48,6 +48,10 @@ export interface CharacterState {
   /** The file it was set up from, so the server can read the persona again. */
   source: CharacterFile;
   portrait: string;
+  /** Hash of what made the portrait (model and prompt, or the supplied image), so a changed look makes a new one. */
+  portraitKey?: string;
+  /** "image" when the user supplied the art: kept on later runs without --image. */
+  portraitSource?: "image" | "model";
   takes: number;
   duration: Duration;
   resolution: Resolution;

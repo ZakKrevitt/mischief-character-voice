@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { REACTIONS, voiceOf, type CharacterFile, type MoodId } from "./character.ts";
 import { Bill, hashOf, logRun, writeAtomic } from "./media.ts";
-import { chatJson, speak, type CallOptions, type ChatMessage } from "./openrouter.ts";
+import { OpenRouterError, chatJson, speak, type CallOptions, type ChatMessage } from "./openrouter.ts";
 
 export const MAX_REPLY_CHARS = 280;
 const MAX_HISTORY = 12;
@@ -64,7 +64,15 @@ export async function reply(
     ...history.slice(-MAX_HISTORY).map((t) => ({ role: t.role, content: String(t.content).slice(0, 1000) })),
     { role: "user", content: said },
   ];
-  const chat = await chatJson(messages, { ...opts.call, model: opts.chatModel ?? opts.call?.model });
+  let chat;
+  try {
+    chat = await chatJson(messages, { ...opts.call, model: opts.chatModel ?? opts.call?.model });
+  } catch (err) {
+    // The call went through but the reply was not JSON: it was billed, so log it before failing.
+    const paid = err instanceof OpenRouterError ? err.paid : undefined;
+    if (paid) await logRun(opts.log, { kind: "chat", model: paid.model, status: "unusable reply", cost_usd: paid.costUsd, estimated_cost_usd: paid.estimatedCostUsd, wall_time_s: paid.wallTimeMs / 1000, error: (err as Error).message.slice(0, 300) });
+    throw err;
+  }
   bill.add("chat", chat.costUsd, chat.estimatedCostUsd, chat.wallTimeMs);
   const { text, mood } = parseReply(chat.value);
   await logRun(opts.log, { kind: "chat", model: chat.model, cost_usd: chat.costUsd, estimated_cost_usd: chat.estimatedCostUsd, wall_time_s: chat.wallTimeMs / 1000 });

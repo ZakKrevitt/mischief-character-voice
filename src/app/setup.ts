@@ -3,8 +3,8 @@
  * to 16:9), then mischief takes for each mood. Rerunning it only makes what is missing.
  */
 
-import { existsSync } from "node:fs";
-import { copyFile, readdir } from "node:fs/promises";
+import { existsSync, readdirSync } from "node:fs";
+import { copyFile, mkdir, readFile, readdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { estimateCostUsd, type ClientOptions, type Duration, type Resolution } from "../mischief.ts";
 import {
@@ -20,8 +20,8 @@ import {
   type MoodId,
 } from "./character.ts";
 import { estimateTakesUsd, makeTakes, takeState, type TakeResult } from "./loops.ts";
-import { Bill, hasFfmpeg, logRun, padTo169, writeAtomic } from "./media.ts";
-import { PRICES, makeStill, type CallOptions } from "./openrouter.ts";
+import { Bill, hasFfmpeg, hashOf, logRun, padTo169, writeAtomic } from "./media.ts";
+import { OpenRouterError, PRICES, imageModel, makeStill, type CallOptions } from "./openrouter.ts";
 
 export interface SetupOptions {
   root: string;
@@ -55,7 +55,18 @@ export async function setupCharacter(c: CharacterFile, opts: SetupOptions): Prom
   const takes = opts.takes ?? previous?.takes ?? 2;
   const duration = opts.duration ?? previous?.duration ?? 3;
   const resolution = opts.resolution ?? previous?.resolution ?? "480p";
-  const portraitFile = previous?.portrait && existsSync(join(dir, previous.portrait)) ? previous.portrait : undefined;
+  const portraitKey = opts.image
+    ? hashOf("image", new Uint8Array(await readFile(opts.image))).slice(0, 12)
+    : hashOf(opts.call?.model ?? imageModel(), portraitPrompt(c)).slice(0, 12); // the model actually used
+  const prevPortrait = previous?.portrait && existsSync(join(dir, previous.portrait)) ? previous.portrait : undefined;
+  // Reuse a portrait only if it came from the same inputs: a changed look, style or setting, or a
+  // new --image, makes a new one. Art the user supplied is kept on runs without --image, a portrait
+  // from before keys existed is kept rather than paid for again, and an earlier portrait from these
+  // same inputs (look A, then B, then A again) is found by its name.
+  const sameInputs = existsSync(dir) ? readdirSync(dir).find((f) => f.startsWith(`portrait-${portraitKey}.`)) : undefined;
+  const reusePrev = !!prevPortrait &&
+    (previous!.portraitKey === portraitKey || (!opts.image && (previous!.portraitSource === "image" || !previous!.portraitKey)));
+  const portraitFile = reusePrev ? prevPortrait : sameInputs;
   const needPortrait = !portraitFile && !opts.image;
   const moods = opts.moods ?? [...MOOD_IDS];
 
@@ -77,20 +88,37 @@ export async function setupCharacter(c: CharacterFile, opts: SetupOptions): Prom
   }
 
   let portrait = portraitFile;
+  let portraitSource = reusePrev ? previous?.portraitSource : portraitFile ? (opts.image ? "image" : "model") : undefined;
+  let usedKey = reusePrev ? previous?.portraitKey : portraitFile ? portraitKey : undefined;
   if (!portrait) {
+    usedKey = portraitKey;
+    await mkdir(dir, { recursive: true });
     if (opts.image) {
-      portrait = "portrait.png";
+      portraitSource = "image";
+      portrait = `portrait-${portraitKey}.png`;
       if (await hasFfmpeg()) await padTo169(opts.image, join(dir, portrait));
       else {
-        portrait = `portrait${extname(opts.image).toLowerCase()}`;
+        portrait = `portrait-${portraitKey}${extname(opts.image).toLowerCase()}`;
         await copyFile(opts.image, join(dir, portrait));
         say("ffmpeg not found: using your image as is. mischief center-crops it to 16:9, so keep the face in the middle.");
       }
     } else {
+      portraitSource = "model";
       say("Making the portrait...");
-      const still = await makeStill(portraitPrompt(c), opts.call);
+      let still;
+      try {
+        still = await makeStill(portraitPrompt(c), opts.call);
+      } catch (err) {
+        // The call went through but sent no image: it was billed, so it goes on the bill and the log.
+        const paid = err instanceof OpenRouterError ? err.paid : undefined;
+        if (paid) {
+          bill.add("portrait", paid.costUsd, paid.estimatedCostUsd, paid.wallTimeMs);
+          await logRun(log, { kind: "portrait", character: slug, model: paid.model, status: "unusable reply", cost_usd: paid.costUsd, estimated_cost_usd: paid.estimatedCostUsd, wall_time_s: paid.wallTimeMs / 1000 });
+        }
+        throw err;
+      }
       const ext = still.value.mime === "image/jpeg" ? "jpg" : still.value.mime === "image/webp" ? "webp" : "png";
-      portrait = `portrait.${ext}`;
+      portrait = `portrait-${portraitKey}.${ext}`;
       await writeAtomic(join(dir, portrait), still.value.bytes);
       const usd = bill.add("portrait", still.costUsd, still.estimatedCostUsd, still.wallTimeMs);
       await logRun(log, { kind: "portrait", character: slug, model: still.model, cost_usd: still.costUsd, estimated_cost_usd: still.estimatedCostUsd, wall_time_s: still.wallTimeMs / 1000 });
@@ -99,7 +127,7 @@ export async function setupCharacter(c: CharacterFile, opts: SetupOptions): Prom
   }
 
   const state: CharacterState = {
-    name: c.name, slug, source: c, portrait, takes, duration, resolution,
+    name: c.name, slug, source: c, portrait, portraitKey: usedKey, portraitSource, takes, duration, resolution,
     starred: previous?.starred ?? {}, mock: opts.mock || undefined,
   };
   await writeState(dir, state);
