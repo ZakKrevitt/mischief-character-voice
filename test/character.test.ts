@@ -322,3 +322,20 @@ test("a changed look makes a new portrait; going back reuses the first", async (
     await cleanup();
   }
 });
+
+test("a model override is part of the portrait key", async () => {
+  const { root, cleanup } = await tempRoot();
+  const fake = installFakeOpenRouter();
+  try {
+    const a = await sample();
+    const images = () => fake.calls.filter((c) => c.body?.modalities?.includes("image")).map((c) => c.body.model);
+    const opts = { root, client: FAST, say: quiet, takes: 1, moods: ["idle" as const] };
+    await setupCharacter(a, { ...opts, call: { model: "vendor/image-a" } });
+    await setupCharacter(a, { ...opts, call: { model: "vendor/image-b" } });
+    await setupCharacter(a, { ...opts, call: { model: "vendor/image-b" } });
+    assert.deepEqual(images(), ["vendor/image-a", "vendor/image-b"]);
+  } finally {
+    fake.restore();
+    await cleanup();
+  }
+});

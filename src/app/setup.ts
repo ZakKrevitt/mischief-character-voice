@@ -57,7 +57,7 @@ export async function setupCharacter(c: CharacterFile, opts: SetupOptions): Prom
   const resolution = opts.resolution ?? previous?.resolution ?? "480p";
   const portraitKey = opts.image
     ? hashOf("image", new Uint8Array(await readFile(opts.image))).slice(0, 12)
-    : hashOf(imageModel(), portraitPrompt(c)).slice(0, 12);
+    : hashOf(opts.call?.model ?? imageModel(), portraitPrompt(c)).slice(0, 12); // the model actually used
   const prevPortrait = previous?.portrait && existsSync(join(dir, previous.portrait)) ? previous.portrait : undefined;
   // Reuse a portrait only if it came from the same inputs: a changed look, style or setting, or a
   // new --image, makes a new one. Art the user supplied is kept on runs without --image, a portrait
