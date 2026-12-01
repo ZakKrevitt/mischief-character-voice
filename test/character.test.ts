@@ -299,3 +299,26 @@ test("a chat reply that is not JSON is logged as paid and not spoken", async () 
     await cleanup();
   }
 });
+
+test("a changed look makes a new portrait; going back reuses the first", async () => {
+  const { root, cleanup } = await tempRoot();
+  const fake = installFakeOpenRouter();
+  try {
+    const a = await sample();
+    const b = { ...a, look: a.look + " A tiny bowler hat." };
+    const images = () => fake.calls.filter((c) => c.body?.modalities?.includes("image")).length;
+    const opts = { root, client: FAST, say: quiet, takes: 1, moods: ["idle" as const] };
+    const first = (await setupCharacter(a, opts)).state!.portrait;
+    await setupCharacter(a, opts);
+    assert.equal(images(), 1);
+    const second = (await setupCharacter(b, opts)).state!.portrait;
+    assert.equal(images(), 2);
+    assert.notEqual(second, first);
+    const back = (await setupCharacter(a, opts)).state!.portrait;
+    assert.equal(images(), 2, "look A's portrait is found again, not paid for");
+    assert.equal(back, first);
+  } finally {
+    fake.restore();
+    await cleanup();
+  }
+});
