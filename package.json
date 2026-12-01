@@ -1,0 +1,26 @@
+{
+  "name": "mischief-character-voice",
+  "version": "0.1.0",
+  "description": "A chat character with its own voice and a portrait that idles, talks and reacts in mischief mood loops (not lip sync), on one OpenRouter key.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "dev": "tsx src/app/main.ts",
+    "dev:mock": "tsx src/app/main.ts --mock",
+    "setup": "tsx scripts/setup.ts",
+    "star": "tsx scripts/star.ts",
+    "say": "tsx scripts/say.ts",
+    "test-run": "tsx scripts/test-run.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check-keys": "bash scripts/check-keys.sh",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

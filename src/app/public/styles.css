@@ -1,0 +1,147 @@
+/* Character voice. Direction and tokens: DESIGN.md. */
+:root {
+  /* A cartoon theatre at night: the stage is the light source, the room stays dark. */
+  --paper: #13201f;
+  --paper-2: #1c2c2a;
+  --ink: #f3e6c8;
+  --ink-2: #b9ab8c;
+  --tomato: #b53620;
+  --tomato-ink: #fff4e2;
+  --gold: #e3b341;
+  --line: #2f4340;
+  --bad: #ff8a73;
+  --field: #0e1817;
+  --radius: 10px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--paper); }
+
+body {
+  margin: 0;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection { background: var(--tomato); color: var(--tomato-ink); }
+
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.875em; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.top {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.top h1 { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+.mode { margin: 0; color: #f29a7c; font-weight: 600; }
+.total { margin: 0 0 0 auto; color: var(--ink-2); }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+  gap: 24px 40px;
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 18px 48px -18px rgba(227, 179, 65, 0.28);
+}
+.stage img, .stage video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.stage .on { opacity: 1; }
+
+.note { margin: 12px 0 0; color: var(--ink-2); font-size: 0.9375rem; }
+.now { margin: 4px 0 0; font-weight: 600; }
+
+.chat-col { display: flex; flex-direction: column; min-height: 0; }
+
+.log {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 16px;
+  flex: 1; overflow-y: auto; max-height: min(60vh, 560px);
+  scrollbar-color: var(--line) transparent;
+}
+.log:empty::before {
+  content: "Say hello. The reply is spoken in the character's voice.";
+  color: var(--ink-2);
+}
+.turn { max-width: 52ch; }
+.turn p { margin: 0; }
+.turn.user { align-self: flex-end; text-align: right; color: var(--ink-2); }
+.turn.assistant p { font-size: 1.125rem; }
+.turn .meta { margin-top: 4px; font-size: 0.8125rem; color: var(--ink-2); }
+.turn .replay {
+  border: 0; background: none; padding: 0; color: var(--gold); font: inherit; font-size: 0.8125rem;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+.composer { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 24px; }
+.composer textarea {
+  font: inherit; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; resize: vertical; min-height: 48px;
+}
+.composer textarea::placeholder { color: #8f8468; }
+.composer button {
+  font: inherit; font-weight: 650; padding: 0 20px; min-height: 48px;
+  color: var(--tomato-ink); background: var(--tomato); border: 0; border-radius: var(--radius); cursor: pointer;
+}
+.composer button:hover { background: #9e2d1a; }
+.composer button:disabled { background: #6b4036; color: #d9c6b4; cursor: progress; }
+.error { grid-column: 1 / -1; margin: 0; color: var(--bad); }
+
+.takes { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 24px; }
+.takes h2 { margin: 0; font-size: 1.25rem; }
+.hint { margin: 4px 0 16px; color: var(--ink-2); }
+.moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
+.mood h3 { margin: 0 0 8px; font-size: 1rem; text-transform: none; }
+.mood .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.mood .none { color: var(--ink-2); margin: 0; }
+.take {
+  position: relative; width: 120px; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 6px; overflow: hidden;
+  background: var(--paper-2); cursor: pointer;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.take video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.take[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--gold); }
+.take span {
+  position: absolute; left: 6px; bottom: 4px; font-size: 0.75rem; font-weight: 650;
+  color: var(--tomato-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.empty { max-width: 640px; margin: 64px auto; padding: 0 24px; }
+.empty pre { background: var(--paper-2); padding: 12px 16px; border-radius: var(--radius); overflow-x: auto; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; padding: 16px; }
+  .top { padding: 16px; }
+  .total { margin-left: 0; width: 100%; }
+  .log { max-height: none; }
+  .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .take { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage img, .stage video { transition: none; }
+}
