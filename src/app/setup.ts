@@ -21,7 +21,7 @@ import {
 } from "./character.ts";
 import { estimateTakesUsd, makeTakes, takeState, type TakeResult } from "./loops.ts";
 import { Bill, hasFfmpeg, logRun, padTo169, writeAtomic } from "./media.ts";
-import { PRICES, makeStill, type CallOptions } from "./openrouter.ts";
+import { OpenRouterError, PRICES, makeStill, type CallOptions } from "./openrouter.ts";
 
 export interface SetupOptions {
   root: string;
@@ -88,7 +88,18 @@ export async function setupCharacter(c: CharacterFile, opts: SetupOptions): Prom
       }
     } else {
       say("Making the portrait...");
-      const still = await makeStill(portraitPrompt(c), opts.call);
+      let still;
+      try {
+        still = await makeStill(portraitPrompt(c), opts.call);
+      } catch (err) {
+        // The call went through but sent no image: it was billed, so it goes on the bill and the log.
+        const paid = err instanceof OpenRouterError ? err.paid : undefined;
+        if (paid) {
+          bill.add("portrait", paid.costUsd, paid.estimatedCostUsd, paid.wallTimeMs);
+          await logRun(log, { kind: "portrait", character: slug, model: paid.model, status: "unusable reply", cost_usd: paid.costUsd, estimated_cost_usd: paid.estimatedCostUsd, wall_time_s: paid.wallTimeMs / 1000 });
+        }
+        throw err;
+      }
       const ext = still.value.mime === "image/jpeg" ? "jpg" : still.value.mime === "image/webp" ? "webp" : "png";
       portrait = `portrait.${ext}`;
       await writeAtomic(join(dir, portrait), still.value.bytes);

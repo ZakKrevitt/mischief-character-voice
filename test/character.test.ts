@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadCharacterFile, readState, slugify, type CharacterFile } from "../src/app/character.ts";
@@ -281,5 +281,21 @@ test("character files are checked", async () => {
     assert.equal(slugify("Mister Whistle!"), "mister-whistle");
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a chat reply that is not JSON is logged as paid and not spoken", async () => {
+  const { root, cleanup } = await tempRoot();
+  const fake = installFakeOpenRouter({ reply: () => "Sorry, I can only talk in prose." });
+  try {
+    const log = join(root, "runs.jsonl");
+    await assert.rejects(reply(await sample(), [], "Hi", { dir: join(root, "mister-whistle"), log }), /did not reply with JSON/);
+    assert.equal(fake.calls.filter((x) => x.path === "/api/v1/audio/speech").length, 0);
+    const [line] = (await readFile(log, "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+    assert.equal(line.kind, "chat");
+    assert.equal(line.status, "unusable reply");
+  } finally {
+    fake.restore();
+    await cleanup();
   }
 });
