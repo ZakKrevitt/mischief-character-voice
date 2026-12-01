@@ -53,7 +53,7 @@ Tested on 2026-12-01 with `elevenlabs/eleven-v4-turbo`, voice `charlie`, `mp3`: 
 - No `last_frame`, so a take never ends where it began. The ping-pong loop (forward, then reversed) hides the seam. Keep the motion prompts small and centred, or the reverse half looks odd.
 - 3 or 5 s, 16 fps, no audio. 3 s is enough for a loop.
 - The seed is not repeatable. To keep a take, keep the MP4. That is why takes are starred, not regenerated.
-- Outputs expire after 24 hours. Takes are downloaded as soon as they finish.
+- Outputs expire after 24 hours. Takes are downloaded as soon as they finish. A finished take whose output is gone (a 410, or a download error after `expires_at`) drops its job file: the next run makes it again as a new paid take. A bare 404 can be brief, so it keeps the job file and the next run collects the same job.
 
 ## Extending
 
