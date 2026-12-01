@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Character voice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="name">Character voice</h1>
+    <p class="mode" id="mode" hidden>Mock mode: replies are canned and nothing is billed</p>
+    <p class="total" id="total" aria-live="polite">$0.000 this session</p>
+  </header>
+
+  <main class="layout" id="app" hidden>
+    <section class="stage-col" aria-label="Character">
+      <div class="stage" id="stage"></div>
+      <p class="note">The mouth moves on its own. It is a talking loop, not synced to the words.</p>
+      <p class="now" id="now" aria-live="polite">Idle</p>
+    </section>
+
+    <section class="chat-col" aria-label="Conversation">
+      <ol class="log" id="log"></ol>
+      <form class="composer" id="composer">
+        <label for="text" class="visually-hidden">Say something</label>
+        <textarea id="text" rows="2" maxlength="1000" placeholder="Say something to the character" required></textarea>
+        <button type="submit" id="send">Send</button>
+        <p class="error" id="error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section class="takes" aria-labelledby="takes-h">
+      <h2 id="takes-h">Takes</h2>
+      <p class="hint">Pick the take each mood plays. Make more with <code>npm run setup -- samples/mister-whistle.json --takes 3</code>.</p>
+      <div class="moods" id="moods"></div>
+    </section>
+  </main>
+
+  <section class="empty" id="empty" hidden>
+    <h2>No character yet</h2>
+    <p>Set one up first. It makes a portrait and a few mischief loops per mood, about $0.29 for the sample.</p>
+    <pre><code>npm run setup -- samples/mister-whistle.json --dry-run
+npm run setup -- samples/mister-whistle.json</code></pre>
+    <p>Or try the page with no key and no spend: <code>npm run dev:mock</code>.</p>
+  </section>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
