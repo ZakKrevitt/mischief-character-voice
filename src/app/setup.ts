@@ -74,7 +74,10 @@ export async function setupCharacter(c: CharacterFile, opts: SetupOptions): Prom
   const clipUsd = estimateCostUsd(duration, resolution);
   let plannedUsd: number;
   if (portraitFile) {
-    const plan = await takesFor(dir, { ...previous!, takes, duration, resolution }, moods);
+    // The portrait this run will use and the character as it is now, not whatever state.json last saved
+    // (which may name another look's portrait, or not exist if an earlier run stopped before writing it).
+    const planState: CharacterState = { name: c.name, slug, source: c, portrait: portraitFile, takes, duration, resolution, starred: previous?.starred ?? {} };
+    const plan = await takesFor(dir, planState, moods);
     plannedUsd = estimateTakesUsd(plan);
     say(`${c.name}: portrait ready, ${plan.length} takes planned, ${plan.filter((t) => takeState(t) === "todo").length} to make.`);
   } else {

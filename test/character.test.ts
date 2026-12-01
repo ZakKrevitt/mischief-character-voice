@@ -339,3 +339,26 @@ test("a model override is part of the portrait key", async () => {
     await cleanup();
   }
 });
+
+test("the estimate uses the portrait this run picks, and survives a missing state file", async () => {
+  const { root, cleanup } = await tempRoot();
+  let refuseVideos = true;
+  const fake = installFakeOpenRouter({ ffmpeg: true, failWith: (m, p) => (refuseVideos && m === "POST" && p === "/api/v1/videos" ? 400 : undefined) });
+  try {
+    const a = await sample();
+    const b = { ...a, look: a.look + " A tiny bowler hat." };
+    const opts = { root, client: FAST, say: quiet, takes: 1, moods: ["idle" as const] };
+    await setupCharacter(a, opts); // look A's portrait, but its take was refused (free): A still has a take to make
+    refuseVideos = false;
+    await setupCharacter(b, opts); // look B, with its take made
+    const back = await setupCharacter(a, { ...opts, dryRun: true });
+    assert.equal(back.plannedUsd, 0.015, "A's missing take is priced, not B's finished one");
+    // An earlier run that stopped before writing state.json: the cached portrait is found and priced.
+    await rm(join(root, slugify(a.name), "state.json"));
+    const fresh = await setupCharacter(a, { ...opts, dryRun: true });
+    assert.equal(fresh.plannedUsd, 0.015);
+  } finally {
+    fake.restore();
+    await cleanup();
+  }
+});
