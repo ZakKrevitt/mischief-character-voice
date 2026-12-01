@@ -19,19 +19,21 @@ Checked against the OpenRouter models API on 2026-12-01. Check again before you 
 | Job | Default model | Price | Status |
 | --- | --- | --- | --- |
 | Mood takes | `tbc/mischief-1` | 0.5 cents per second at 480p, 1 cent at 720p. A 3 s 480p take is $0.015 | Tested (mischief-template probe) |
-| Portrait | `google/gemini-3-pro-image` via `/api/v1/chat/completions`, `modalities: ["image","text"]`, `image_config.aspect_ratio: "16:9"` | about $0.134 per 1K image, plus the prompt; we estimate $0.14 | Tested in mischief-beat-cutter and the recipes |
+| Portrait | `google/gemini-3-pro-image` via `/api/v1/chat/completions`, `modalities: ["image","text"]`, `image_config.aspect_ratio: "16:9"` | about $0.134 per 1K image, plus the prompt; we estimate $0.14 | Tested here 2026-12-01: $0.138 reported, 18 s |
 | Chat | `google/gemini-3.5-flash-lite` with `response_format: {type: "json_object"}` | $0.30 per million input tokens, $2.50 per million output | Request shape is standard; this model untested by us |
-| Speech | `elevenlabs/eleven-v4-turbo`, voice `charlie`, `mp3` | listed as $0.00004 per input unit, which we read as per character: about $0.004 per 100 characters | Untested by us. See below |
+| Speech | `elevenlabs/eleven-v4-turbo`, voice `charlie`, `mp3` | listed as $0.00004 per input unit, which we read as per character: about $0.004 per 100 characters | Tested here 2026-12-01: MP3 back, no cost reported. See below |
 
 Override any of them in `.env` with `CHAT_MODEL`, `IMAGE_MODEL` or `SPEECH_MODEL`, or per character with `voice.model` in the character file.
 
-### Speech, untested
+### Speech
 
-`POST /api/v1/audio/speech` with `{ model, input, voice, response_format }`, OpenAI compatible, returns the audio bytes. That shape comes from OpenRouter's docs and the speech models list, which shows each model's voices and formats (for example ElevenLabs: `mp3` or `pcm`; Gemini TTS: `pcm` or `wav`, plus `instructions`). We have not made a paid call yet. The code is defensive about it:
+`POST /api/v1/audio/speech` with `{ model, input, voice, response_format }`, OpenAI compatible, returns the audio bytes. The speech models list shows each model's voices and formats (for example ElevenLabs: `mp3` or `pcm`; Gemini TTS: `pcm` or `wav`, plus `instructions`).
+
+Tested on 2026-12-01 with `elevenlabs/eleven-v4-turbo`, voice `charlie`, `mp3`: a 64-character line came back as 3.44 s of 128 kbps MP3 (`media/mister-whistle-hello.mp3`) in 1.2 s. The response carries no cost, so speech costs here are estimates from the listed price. Other speech models are untested. The code is defensive about them:
 
 - It names the file by its first bytes (`ID3` or an MP3 frame, `RIFF`, `OggS`), and wraps anything else as 16-bit PCM in a 24 kHz mono WAV. If a model sends PCM at another rate, the voice plays at the wrong pitch: fix the rate in `asPlayableAudio`.
 - The reply carries no `usage.cost`, so speech costs are estimates from the listed price. Check https://openrouter.ai/activity for the real number.
-- `npm run say` is the cheapest real check: one line, under a cent. Run it before anything else, and update this section with what came back.
+- `npm run say` is the cheapest real check: one line, under a cent. Run it when you switch speech model or voice.
 
 ## Rules for code here
 
@@ -62,4 +64,5 @@ Override any of them in `.env` with `CHAT_MODEL`, `IMAGE_MODEL` or `SPEECH_MODEL
 
 ## What broke or surprised
 
-Nothing yet beyond the mischief facts above. Add what the first paid runs show.
+- The speech endpoint reports no cost (checked 2026-12-01), unlike chat and image calls, which report `usage.cost`.
+- The first idle take (3 s, 480p) took 31 s from submit to download, a little above the 16 to 27 s the template probe saw.

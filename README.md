@@ -6,7 +6,9 @@ It is mood loops, not lip sync. The mouth moves on its own and is not matched to
 
 The sample character is Mister Whistle, a tin kettle who hosts a late-night radio call-in show, drawn as a 1930s rubber-hose cartoon.
 
-<!-- DEMO: media/mister-whistle-portrait.png and media/mister-whistle-idle-loop.mp4 land here after the first paid run (see paid-run notes). -->
+![Mister Whistle, a cream tin kettle with pie-cut eyes and a red bow tie, breathing and blinking beside a radio microphone in a 1930s diner kitchen at night](media/mister-whistle-idle.gif)
+
+One real run on 2026-12-01: the portrait with google/gemini-3-pro-image, **$0.138** in 18 s, and the idle take, 3 s at 480p, **$0.015** in 31 s, ping-ponged into the loop above. Hear the voice in [media/mister-whistle-hello.mp3](media/mister-whistle-hello.mp3): elevenlabs/eleven-v4-turbo, voice charlie, 3.4 s of audio in 1.2 s. The other four moods are not in this demo yet.
 
 ## Copy for AI
 
@@ -69,7 +71,7 @@ Make your own character by copying `samples/mister-whistle.json`: a name, a pers
 | One mood take, 3 s at 480p | $0.015 |
 | Setup with 5 moods x 2 takes | about $0.29 |
 | One reply: chat, google/gemini-3.5-flash-lite | well under $0.001 |
-| One reply: speech, elevenlabs/eleven-v4-turbo | about $0.004 per 100 characters (estimated) |
+| One reply: speech, elevenlabs/eleven-v4-turbo | about $0.004 per 100 characters (estimated: the API reports no cost) |
 
 Prices from the OpenRouter models API on 2026-12-01. Every call prints what it cost and how long it took, and `characters/runs.jsonl` keeps a line per call. The speech endpoint returns raw audio with no cost in it, so speech costs are estimates from the listed price; check [openrouter.ai/activity](https://openrouter.ai/activity) for the real number.
 
