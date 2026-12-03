@@ -106,7 +106,6 @@ scripts/                   setup, star, say, test-run, check-keys
 samples/                   the sample character
 AGENTS.md                  for coding agents: API facts, rules, what is untested
 PROMPT.md                  the Copy for AI prompt
-DESIGN.md                  the page's design brief
 ```
 
 ## Keys
